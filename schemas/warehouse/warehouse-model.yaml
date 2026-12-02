@@ -1,0 +1,210 @@
+# Warehouse Model Specification (`raw` -> `staging` -> `marts`) — Proposal Only
+# Precedence: `01-decisions.md` wins. Synthetic-only (`SYN-01`/`SYN-02`). No real patient data. No PII.
+version: "1.0"
+status: proposal
+verified: false
+needs_human: true
+no_real_patient_data: true
+
+tables:
+  - table_name: raw_events__fusion_result
+    layer: raw
+    grain: one row per received FUSION_RESULT event envelope (append-only, immutable)
+    contains_business_logic: false
+    time_semantics:
+      event_time: emitted_at
+      processing_time: ingested_at
+    columns:
+      - schema_version
+      - event_id
+      - event_type
+      - emitted_at
+      - ingested_at
+      - subject_id
+      - case_id
+      - source
+      - model_versions
+      - pipeline_version
+      - urgency
+      - red_flag
+      - confidence
+      - partial
+
+  - table_name: raw_events__doctor_validated
+    layer: raw
+    grain: one row per received DOCTOR_VALIDATED event envelope (append-only, immutable)
+    contains_business_logic: false
+    time_semantics:
+      event_time: emitted_at
+      processing_time: ingested_at
+    columns:
+      - schema_version
+      - event_id
+      - event_type
+      - emitted_at
+      - ingested_at
+      - subject_id
+      - case_id
+      - source
+      - doctor_id
+      - validated
+      - validation_state
+      - final_label
+      - model_versions
+      - pipeline_version
+
+  - table_name: stg_events__fusion_result
+    layer: staging
+    grain: one row per deduplicated FUSION_RESULT event_id
+    contains_business_logic: false
+    depends_on:
+      - raw_events__fusion_result
+    columns:
+      - event_id
+      - emitted_at
+      - subject_id
+      - case_id
+      - source_id
+      - urgency
+      - red_flag
+      - confidence
+      - partial
+      - emergency
+      - emergency_number
+      - wording
+      - model_versions
+      - pipeline_version
+
+  - table_name: stg_events__doctor_validated
+    layer: staging
+    grain: one row per deduplicated DOCTOR_VALIDATED event_id with validation_state=VALIDATED
+    contains_business_logic: false
+    depends_on:
+      - raw_events__doctor_validated
+    columns:
+      - event_id
+      - emitted_at
+      - reviewed_at
+      - subject_id
+      - case_id
+      - doctor_id
+      - validation_state
+      - final_label
+      - original_prediction
+      - corrections
+      - was_corrected
+      - model_versions
+      - pipeline_version
+
+  - table_name: dim_subject
+    layer: marts
+    grain: one row per pseudonymous subject_id
+    depends_on:
+      - stg_events__fusion_result
+      - stg_events__doctor_validated
+    columns:
+      - subject_id
+      - split_key
+      - assigned_split
+      - synthetic
+
+  - table_name: dim_case
+    layer: marts
+    grain: one row per opaque case_id
+    depends_on:
+      - stg_events__fusion_result
+      - stg_events__doctor_validated
+    columns:
+      - case_id
+      - subject_id
+      - latest_validation_state
+      - synthetic
+
+  - table_name: dim_model_version
+    layer: marts
+    grain: one row per (slot_name, model_version, pipeline_version)
+    depends_on:
+      - stg_events__fusion_result
+      - stg_events__doctor_validated
+    columns:
+      - slot_name
+      - model_version
+      - pipeline_version
+      - registry_status
+
+  - table_name: fct_fusion_result__per_event
+    layer: marts
+    grain: one row per validated/deduplicated FUSION_RESULT event_id
+    depends_on:
+      - stg_events__fusion_result
+      - dim_subject
+      - dim_case
+    columns:
+      - event_id
+      - case_id
+      - subject_id
+      - emitted_at
+      - urgency
+      - red_flag
+      - confidence
+      - partial
+      - emergency_number
+      - pipeline_version
+
+  - table_name: fct_doctor_validated__per_event
+    layer: marts
+    grain: one row per DOCTOR_VALIDATED event_id (retraining pool source)
+    depends_on:
+      - stg_events__doctor_validated
+      - dim_subject
+      - dim_case
+    columns:
+      - event_id
+      - case_id
+      - subject_id
+      - doctor_id
+      - emitted_at
+      - reviewed_at
+      - validation_state
+      - was_corrected
+      - pipeline_version
+
+  - table_name: mart_retraining_pool__per_case
+    layer: marts
+    grain: one row per VALIDATED case_id with frozen split assignment
+    depends_on:
+      - fct_doctor_validated__per_event
+      - dim_subject
+      - dim_case
+    columns:
+      - case_id
+      - subject_id
+      - split
+      - final_label
+      - was_corrected
+      - model_versions
+      - pipeline_version
+      - synthetic
+      - no_real_patient_data
+
+metrics:
+  - metric_name: metric_daily_fusion_events
+    grain: one row per UTC event_date (emitted_at)
+    source_table: fct_fusion_result__per_event
+    definition: count(distinct event_id)
+  - metric_name: metric_doctor_validation_rate
+    grain: one row per UTC event_date (emitted_at)
+    source_table: mart_retraining_pool__per_case
+    definition: count(validated cases) / nullif(count(fusion cases), 0)
+  - metric_name: metric_doctor_correction_rate
+    grain: one row per UTC event_date (reviewed_at)
+    source_table: fct_doctor_validated__per_event
+    definition: count(where was_corrected=true) / nullif(count(event_id), 0)
+  - metric_name: metric_under_triage_rate_synthetic
+    grain: one row per evaluation split and candidate_version (synthetic-only; not clinical)
+    source_table: mart_retraining_pool__per_case
+    definition: synthetic safety non-regression rate; requires 95% Wilson CI; not clinical truth
+  - metric_name: metric_red_flag_recall_synthetic
+    grain: one row per evaluation split and candidate_version (synthetic-only; not clinical)
+    source_table: fct_doctor_validated__per_event
+    definition: synthetic red-flag recall; requires 95% Wilson CI; no ML override

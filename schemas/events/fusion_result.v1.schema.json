@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metriage-tn.local/schemas/events/fusion_result.v1.schema.json",
+  "title": "FUSION_RESULT v1 (proposal for doctor; never a diagnosis; no PII)",
+  "allOf": [
+    { "$ref": "event-envelope.v1.schema.json" },
+    {
+      "type": "object",
+      "required": ["event_type", "urgency", "red_flag", "confidence", "partial"],
+      "properties": {
+        "event_type": { "const": "FUSION_RESULT" },
+        "urgency": { "type": "string", "enum": ["EMERGENCY", "URGENT", "ROUTINE", "UNKNOWN"] },
+        "red_flag": { "type": "boolean", "description": "deterministic red-flag rule fired; overrides every ML output" },
+        "red_flag_rules_fired": { "type": "array", "items": { "type": "string" } },
+        "specialty": { "type": ["string", "null"], "description": "suggested; doctor decides; fallback General medicine; not a diagnosis" },
+        "possible_conditions": {
+          "type": "array",
+          "description": "POSSIBLE causes to discuss with a doctor; never 'you have X'",
+          "items": { "type": "string" }
+        },
+        "symptoms": { "type": "array", "items": { "type": "string" } },
+        "imaging_findings": {
+          "type": "array",
+          "description": "findings for the doctor to review; not clinically validated; no PII",
+          "items": { "type": "object", "additionalProperties": true }
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "calibration": { "type": ["object", "null"], "additionalProperties": true },
+        "partial": { "type": "boolean", "description": "partial results valid; e.g. imaging failed but triage delivered" },
+        "emergency": { "type": "boolean", "default": false },
+        "emergency_number": { "type": ["string", "null"], "default": "190", "description": "SAMU 190; configurable; clinician-confirmed" },
+        "wording": { "type": "string", "enum": ["possible causes to discuss with a doctor", "findings for the doctor to review"] }
+      }
+    }
+  ]
+}

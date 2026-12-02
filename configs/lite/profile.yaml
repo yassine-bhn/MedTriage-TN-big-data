@@ -1,0 +1,37 @@
+# `lite` profile — self-contained; NO Kafka/HDFS/HBase/Spark; no ~12-16GB requirement. No PII. No real patient data.
+profile: lite
+kafka:
+  enabled: false
+hdfs:
+  enabled: false
+  warehouse: ./data/warehouse        # local Parquet warehouse (replaces HDFS)
+hbase:
+  enabled: false
+  store: ./data/warehouse/hbase      # local keyed JSONL store (replaces HBase); same put/get/scan API
+spark:
+  enabled: false                      # pure-Python reference implementation (metriage_data.batch)
+streaming:
+  source: jsonl                       # SYN-02 generated or local JSONL; `production`: Kafka topics
+  rejected_dir: ./data/rejected
+  landing_dir: ./data/staging/landing
+batch:
+  split_key: subject_id               # patient/source/cluster; never random image-level
+  seed: 0
+  fractions: [0.70, 0.15, 0.15]
+  test_used_to_choose_model: false
+retraining:
+  out: ./data/retraining
+registry:
+  model_versions: ./models/registry/model_versions.json
+  promotions_log: ./models/registry/promotions.jsonl
+  hf_hub: null                        # `needs-human`; public/synthetic only; nothing uploaded here
+synthetic:
+  no_real_patient_data: true
+  SYN-01: { seed: 0, n: 50 }
+  SYN-02: { seed: 0, n_cases: 25, validated_fraction: 0.8, correction_fraction: 0.25 }
+safety:
+  emergency_number: "190"             # SAMU 190; configurable; clinician-confirmed
+  no_diagnosis: true
+  no_pii: true
+  no_real_patient_data: true
+  no_regression_metrics: [under_triage_rate, red_flag_recall]

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "metriage-tn/SYN-02/v1",
+  "title": "SYN-02 synthetic event stream (frozen contract v1; seeded; no PII; not clinical truth)",
+  "type": "object",
+  "required": ["schema_id", "events_schema_version", "seed", "n_cases", "synthetic", "no_real_patient_data"],
+  "properties": {
+    "schema_id": { "const": "metriage-tn/SYN-02/v1" },
+    "events_schema_version": { "const": "1.0" },
+    "seed": { "type": "integer" },
+    "n_cases": { "type": "integer" },
+    "validated_fraction": { "type": "number" },
+    "correction_fraction": { "type": "number" },
+    "event_refs": { "type": "string", "description": "see schemas/events/*.schema.json; FUSION_RESULT + DOCTOR_VALIDATED" },
+    "synthetic": { "const": true },
+    "no_real_patient_data": { "const": true }
+  }
+}

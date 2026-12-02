@@ -1,0 +1,42 @@
+# `production` profile — Kafka + Spark + HDFS + HBase. ~12-16 GB RAM; compatible versions. No PII. No real patient data. `needs-human`.
+profile: production
+kafka:
+  enabled: true
+  bootstrap_servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}   # secrets via env; .env NOT committed
+  topics: { fusion: metriage.fusion_result.v1, validated: metriage.doctor_validated.v1, rejected: metriage.rejected.v1, dlq: metriage.dlq.v1 }
+hdfs:
+  enabled: true
+  warehouse: ${HDFS_WAREHOUSE:hdfs://namenode:9000/metriage/warehouse}
+  landing: ${HDFS_LANDING:hdfs://namenode:9000/metriage/landing}
+  checkpoint: ${HDFS_CHECKPOINT:hdfs://namenode:9000/metriage/_checkpoints}
+hbase:
+  enabled: true
+  zookeeper: ${HBASE_ZK:localhost:2181}
+  tables: { predictions: predictions, feedback: feedback }
+spark:
+  enabled: true
+  version: "3.5.1"                    # compatible with Hadoop 3.x + HBase 2.x; verify; `needs-human`
+  packages: org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1
+  shuffle_partitions: 8
+streaming:
+  source: kafka
+  checkpoint: ${HDFS_CHECKPOINT:hdfs://namenode:9000/metriage/_checkpoints}
+batch:
+  split_key: subject_id
+  seed: 0
+  fractions: [0.70, 0.15, 0.15]
+  test_used_to_choose_model: false
+retraining:
+  out: hdfs://namenode:9000/metriage/retraining
+registry:
+  model_versions_table: model_versions  # `[[Development]]` Postgres + `[[Big Data]]`; no hard-coded model
+  hf_hub: ${HF_HUB_REPO:null}           # `needs-human`; public/synthetic only; nothing auto-uploaded
+  promotions_log: hdfs://namenode:9000/metriage/models/promotions.jsonl
+safety:
+  emergency_number: "190"
+  no_diagnosis: true
+  no_pii: true
+  no_real_patient_data: true
+  no_regression_metrics: [under_triage_rate, red_flag_recall]
+# NOTE: real patient data NOT allowed v1. Tunisian Organic Law 2004-63 / INPDP; not legal advice; needs-human.
+# No secrets in this file; use env. `lite` fallback for ~12-16GB constraints.

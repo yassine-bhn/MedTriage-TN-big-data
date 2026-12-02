@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "metriage-data"
+version = "0.1.0"
+description = "MedTriage-TN Big Data: event contract, Kafka->Spark->HDFS/HBase, retraining dataset, gated promotion, synthetic data (no real patient data, no PII)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "pyarrow>=14",
+  "jsonschema>=4.18",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# `lite` needs nothing extra. `production` adds the real stack.
+kafka = ["kafka-python>=2.0"]
+spark = ["pyspark==3.5.1"]
+hbase = ["happybase>=1.2"]
+hdfs = ["hdfs>=2.7"]
+dev = ["pytest>=7", "pytest-cov"]
+
+[tool.setuptools.packages.find]
+include = ["metriage_data*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

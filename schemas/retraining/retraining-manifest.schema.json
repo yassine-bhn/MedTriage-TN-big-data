@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metriage-tn.local/schemas/retraining/retraining-manifest.v1.schema.json",
+  "title": "Retraining manifest (reproducible; no PII)",
+  "type": "object",
+  "required": ["data_version", "split_protocol", "seed", "config", "command", "environment", "model_versions", "pipeline_version"],
+  "additionalProperties": true,
+  "properties": {
+    "data_version": { "type": "string" },
+    "split_protocol": { "type": "string" },
+    "seed": { "type": "integer" },
+    "config": { "type": "object" },
+    "command": { "type": "string" },
+    "environment": { "type": "object" },
+    "model_versions": { "type": "object", "additionalProperties": { "type": "string" } },
+    "pipeline_version": { "type": "string" },
+    "metrics": { "type": "object" },
+    "leakage_report": { "type": "array" },
+    "synthetic": { "type": "boolean", "default": true },
+    "no_real_patient_data": { "type": "boolean", "default": true },
+    "notes": { "type": "string" }
+  }
+}

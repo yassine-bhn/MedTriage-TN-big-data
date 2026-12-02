@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metriage-tn.local/schemas/retraining/retraining-row.v1.schema.json",
+  "title": "Retraining dataset row (VALIDATED + labels + corrections; frozen split; no PII; no real patient data)",
+  "type": "object",
+  "required": ["event_id", "case_id", "subject_id", "emitted_at", "split_key", "label", "was_corrected"],
+  "additionalProperties": true,
+  "properties": {
+    "event_id": { "type": "string" },
+    "case_id": { "type": "string", "description": "pseudonymous" },
+    "subject_id": { "type": "string", "description": "pseudonymous; NOT a patient id" },
+    "doctor_id": { "type": ["string", "null"], "description": "pseudonymous; no name/PII" },
+    "emitted_at": { "type": "string" },
+    "split_key": { "type": "string", "description": "patient/source/cluster key; assigned to exactly one split; never random per-row" },
+    "source_id": { "type": ["string", "null"] },
+    "split": { "type": "string", "enum": ["train", "validation", "test"] },
+    "label": { "type": "object", "additionalProperties": true, "description": "clinician-verified final label; not invented; no PII" },
+    "original_prediction": { "type": ["object", "null"], "additionalProperties": true },
+    "corrections": { "type": "array", "items": { "type": "object" } },
+    "was_corrected": { "type": "boolean" },
+    "model_versions": { "type": "object", "additionalProperties": { "type": "string" } },
+    "pipeline_version": { "type": ["string", "null"] },
+    "synthetic": { "type": "boolean", "default": true },
+    "no_real_patient_data": { "type": "boolean", "default": true }
+  }
+}

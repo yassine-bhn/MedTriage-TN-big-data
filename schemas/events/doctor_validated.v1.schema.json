@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metriage-tn.local/schemas/events/doctor_validated.v1.schema.json",
+  "title": "DOCTOR_VALIDATED v1 (DOCTOR_REVIEW->VALIDATED; retraining pool; no PII)",
+  "allOf": [
+    { "$ref": "event-envelope.v1.schema.json" },
+    {
+      "type": "object",
+      "required": ["event_type", "validated", "doctor_id", "final_label"],
+      "properties": {
+        "event_type": { "const": "DOCTOR_VALIDATED" },
+        "validated": { "type": "boolean", "const": true },
+        "doctor_id": { "type": "string", "minLength": 1, "description": "PSEUDONYMOUS doctor id; no name/PII" },
+        "original_prediction": { "type": ["object", "null"], "additionalProperties": true },
+        "final_label": { "type": "object", "additionalProperties": true, "description": "clinician-verified final label; not invented; no PII" },
+        "corrections": {
+          "type": "array",
+          "description": "doctor corrections vs original; structured; no PII",
+          "items": { "type": "object", "additionalProperties": true }
+        },
+        "signature": { "type": ["string", "null"], "description": "opaque signature token; NOT a real signature/PII" },
+        "reviewed_at": { "type": ["string", "null"], "format": "date-time" },
+        "validation_state": { "type": "string", "const": "VALIDATED" }
+      }
+    }
+  ]
+}

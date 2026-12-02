@@ -1,0 +1,4 @@
+# Q4 (L4, HBase `predictions`): most recent predictions for a pseudonymous case. No PII.
+scan 'predictions', {LIMIT => 50}
+scan 'predictions', {FILTER => "PrefixFilter('CASE_ID_HERE')", LIMIT => 20}
+get 'predictions', 'CASE_ID_HERE#<emitted_at>#<event_id>'

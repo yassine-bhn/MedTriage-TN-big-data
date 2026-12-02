@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metriage-tn.local/schemas/synthetic/dataset-registry.v1.schema.json",
+  "title": "Dataset Registry Entry Proposal (S0-11; no real patient data; no PII)",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "dataset_id",
+    "dataset_version",
+    "data_owner",
+    "licence",
+    "licence_attribution",
+    "provenance",
+    "status",
+    "data_classification",
+    "no_real_patient_data",
+    "no_pii",
+    "split_protocol",
+    "leakage_log"
+  ],
+  "properties": {
+    "dataset_id": { "type": "string", "minLength": 1 },
+    "dataset_name": { "type": "string", "minLength": 1 },
+    "dataset_version": { "type": "string", "minLength": 1 },
+    "data_owner": { "type": "string", "minLength": 1 },
+    "licence": { "type": "string", "minLength": 1 },
+    "licence_attribution": { "type": "string", "minLength": 1 },
+    "provenance": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "enum": ["candidate", "approved", "in-use", "retired", "blocked", "rejected"] },
+    "data_classification": { "type": "string", "enum": ["synthetic", "public", "volunteer_local_eval_only"] },
+    "no_real_patient_data": { "type": "boolean", "const": true },
+    "no_pii": { "type": "boolean", "const": true },
+    "split_protocol": { "type": "string", "minLength": 1 },
+    "leakage_log": { "type": "string", "minLength": 1 },
+    "needs_human": { "type": "boolean", "default": true },
+    "verified": { "type": "boolean", "const": false }
+  }
+}

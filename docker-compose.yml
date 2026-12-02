@@ -1,0 +1,76 @@
+# MedTriage-TN Big Data — `production` stack. ~12-16 GB RAM + compatible versions. `needs-human`.
+# `lite` needs none of this. No PII. No real patient data. No secrets committed; use .env (NOT committed).
+# HBase/Spark mandatory vs any hybrid DB+warehouse? `needs-human` (med.md §11); `lite` fallback provided.
+#
+# NOTE: versions below are targets; verify against compatible Kafka/Spark/Hadoop/HBase releases before use.
+# `docker compose --profile production up`. This file is scaffolding; not run/verified here.
+
+name: metriage-bigdata
+
+services:
+  zookeeper:
+    image: zookeeper:3.9.7
+    profiles: ["production"]
+    environment:
+      ZOO_TICK_TIME: 2000
+    ports: ["2181:2181"]
+
+  kafka:
+    image: apache/kafka:3.8.1
+    profiles: ["production"]
+    depends_on: [zookeeper]
+    environment:
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_NODE_ID: 1
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    ports: ["9092:9092"]
+    volumes: ["kafka-data:/var/lib/kafka/data"]
+
+  namenode:
+    image: apache/hadoop:3.4.3
+    profiles: ["production"]
+    environment:
+      ENSURE_NAMENODE_DIR: /hadoop/dfs/name
+    ports: ["9000:9000", "9870:9870"]
+    volumes: ["namenode-data:/hadoop/dfs/name"]
+    command: ["hdfs", "namenode"]
+
+  datanode:
+    image: apache/hadoop:3.4.3
+    profiles: ["production"]
+    depends_on: [namenode]
+    environment:
+      HDFS_NAMENODE_RPC_ADDRESS: namenode:9000
+    volumes: ["datanode-data:/hadoop/dfs/data"]
+    command: ["hdfs", "datanode"]
+
+  hbase:
+    image: hbase-cluster:2.6.7     # or a compatible HBase 2.x image; verify; `needs-human`
+    profiles: ["production"]
+    depends_on: [zookeeper, namenode]
+    ports: ["16010:16010", "16000:16000", "16020:16020"]
+    environment:
+      HBASE_ZOOKEEPER_QUORUM: zookeeper:2181
+      HBASE_HDFS_NAMENODE: namenode:9000
+    volumes: ["hbase-data:/hbase"]
+
+  spark:
+    image: apache/spark:3.5.1
+    profiles: ["production"]
+    depends_on: [kafka, namenode, hbase]
+    environment:
+      SPARK_MASTER_HOST: spark
+    command: ["sleep", "infinity"]    # submit jobs via spark-submit into this container
+    volumes: ["./:/opt/metriage:ro"]
+
+volumes:
+  kafka-data:
+  namenode-data:
+  datanode-data:
+  hbase-data:

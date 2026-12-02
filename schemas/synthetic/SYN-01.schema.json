@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "metriage-tn/SYN-01/v1",
+  "title": "SYN-01 synthetic triage conversation/case (no real patient data; no PII; not clinical truth)",
+  "type": "object",
+  "required": ["schema_id", "subject_id", "case_id", "language", "text", "symptoms", "synthetic", "no_real_patient_data"],
+  "properties": {
+    "schema_id": { "const": "metriage-tn/SYN-01/v1" },
+    "subject_id": { "type": "string", "description": "pseudonymous synthetic; no PII" },
+    "case_id": { "type": "string" },
+    "language": { "type": "string", "enum": ["derja", "french", "mixed", "arabic"] },
+    "text": { "type": "string" },
+    "symptoms": { "type": "array", "items": { "type": "string" } },
+    "specialty_suggested": { "type": "string" },
+    "urgency_suggested": { "type": "string", "enum": ["EMERGENCY", "URGENT", "ROUTINE"] },
+    "synthetic": { "const": true },
+    "no_real_patient_data": { "const": true }
+  }
+}

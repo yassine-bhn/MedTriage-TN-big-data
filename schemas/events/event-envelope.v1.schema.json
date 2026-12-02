@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metriage-tn.local/schemas/events/event-envelope.v1.schema.json",
+  "title": "MedTriage-TN event envelope v1 (frozen M0; pseudonymous; no PII)",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version", "event_id", "event_type", "emitted_at",
+    "subject_id", "case_id", "source", "model_versions", "pipeline_version"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "event_id": { "type": "string", "minLength": 1, "description": "unique; used for idempotent dedup; not a real-world identifier" },
+    "event_type": { "type": "string", "enum": ["FUSION_RESULT", "DOCTOR_VALIDATED"] },
+    "emitted_at": { "type": "string", "format": "date-time", "description": "RFC3339 UTC" },
+    "subject_id": { "type": "string", "minLength": 1, "description": "PSEUDONYMOUS only; not a patient id; no PII" },
+    "case_id": { "type": "string", "minLength": 1, "description": "opaque case key; not a real-world identifier; no PII" },
+    "source": { "type": "string", "minLength": 1, "description": "producing component; no PII" },
+    "model_versions": {
+      "type": "object",
+      "description": "which model version produced outputs; nothing hard-coded; no PII",
+      "additionalProperties": { "type": "string" }
+    },
+    "pipeline_version": { "type": "string", "minLength": 1 },
+    "correlation_id": { "type": ["string", "null"] }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "slots": {},
+  "history": [],
+  "note": "model_versions registry. NOTHING hard-coded. `[[Clinical AI - ML]]` picks model; Big Data provides data + gate. promotion only ADR-0005. synthetic-only lite baseline is NOT clinical. nothing verified. `needs-human`.",
+  "hf_hub": null
+}
