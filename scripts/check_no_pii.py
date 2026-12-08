@@ -13,7 +13,7 @@ from pathlib import Path
 
 from metriage_data.privacy import find_pii
 
-SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules", ".venv"}
+SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules", ".venv", "weights"}
 TEXT_SUFFIXES = {".json", ".jsonl", ".yaml", ".yml", ".md"}
 # Docs intentionally discuss PII terms; screen data + schemas strictly, docs loosely.
 STRICT_DIRS = {"data", "schemas"}

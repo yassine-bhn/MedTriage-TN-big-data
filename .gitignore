@@ -110,3 +110,5 @@ dataset/
 *.pickle
 *.ckpt
 *.bin
+*.gguf
+models/weights/
